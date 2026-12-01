@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.5.0-rc.1 (local release candidate)
+## 1.5.0 (2026-12-01)
 
 - Import JSON type arrays and structural const/enum values in strict mode.
 - Add native Map/Set parsing and opt-in immutable chains. Preserve mutable builder defaults.

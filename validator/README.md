@@ -4,9 +4,9 @@
 
 开源仓库：[GitHub](https://github.com/lxshwyan/harmony-validator) · [Gitee](https://gitee.com/lxsh_wyan/harmony-validator)
 
-## 1.5.0-rc.1
+## 1.5.0
 
-本地候选版支持 JSON Schema 多类型与结构化枚举。`@hmkit/validator/collections` 导出 `mapOf(key, value)`、`setOf(item)`，解析为新集合，转换后重复会报错。字符串与数字可调用 `.immutable()` 后独立派生。其他规则可用 `@hmkit/validator/reuse` 的 `new ImmutableSchema<T>(() => schema)` 组合 refine、transform、nullable、default；请在工厂内构造可变子规则。
+支持 JSON Schema 多类型与结构化枚举。`@hmkit/validator/collections` 导出 `mapOf(key, value)`、`setOf(item)`，解析为新集合，转换后重复会报错。字符串与数字可调用 `.immutable()` 后独立派生。其他规则可用 `@hmkit/validator/reuse` 的 `new ImmutableSchema<T>(() => schema)` 组合 refine、transform、nullable、default；请在工厂内构造可变子规则。
 
 ## 1.4.0
 

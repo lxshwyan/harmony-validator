@@ -4,9 +4,9 @@
 
 Source: [GitHub](https://github.com/lxshwyan/harmony-validator) · [Gitee](https://gitee.com/lxsh_wyan/harmony-validator)
 
-## 1.5.0-rc.1
+## 1.5.0
 
-This local candidate adds JSON type arrays and structural const/enum. Import `mapOf(key, value)` and `setOf(item)` from `@hmkit/validator/collections` to parse fresh collections and reject post-transform collisions. Use `.immutable()` on strings or numbers. For other graphs, build mutable children inside `new ImmutableSchema<T>(() => schema)` from `@hmkit/validator/reuse`, then chain refine, transform, nullable or default.
+This version adds JSON type arrays and structural const/enum. Import `mapOf(key, value)` and `setOf(item)` from `@hmkit/validator/collections` to parse fresh collections and reject post-transform collisions. Use `.immutable()` on strings or numbers. For other graphs, build mutable children inside `new ImmutableSchema<T>(() => schema)` from `@hmkit/validator/reuse`, then chain refine, transform, nullable or default.
 
 ## 1.4.0
 
