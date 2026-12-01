@@ -17,7 +17,7 @@ type ArrayRule = (value: Array<Object>) => RuleIssue | null;
  *   v.object({ 'items': v.array(v.object({ 'name': v.string().required() })) })
  *   // 嵌套时 path = "items.0.name"
  */
-export class ArraySchema<T extends Object = Object> implements ParsableSchema<Array<T>> {
+export class ArraySchema<T = Object> implements ParsableSchema<Array<T>> {
   readonly __schemaType: Array<T> | null = null;
   private element: AnySchema<T>;
   private rules: ArrayRule[] = [];

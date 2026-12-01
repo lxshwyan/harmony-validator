@@ -1,10 +1,12 @@
-import { liteV, AnySchema } from '@hmkit/validator/lite';
+import { licenseJSON } from './LicenseFixture';
+import { urlRule } from '@hmkit/validator/rules/url';
+import { liteV, AnySchema, registerStringRule } from '@hmkit/validator/lite';
 import { LazySchema, DiscriminatedUnionSchema, WhenSchema } from '@hmkit/validator/composition';
 import { FormValidator, FormTrigger } from '@hmkit/validator/form';
 import { ValidationOptions, ValidationCancellationToken, validateValueAsync } from '@hmkit/validator/execution';
 import { fromJSONSchema, inspectJSONSchema } from '@hmkit/validator/interop';
 import { guarded, inspectInput } from '@hmkit/validator/safety';
-import { uniqueBy } from '@hmkit/validator/collections';
+import { uniqueBy, setOf, mapOf } from '@hmkit/validator/collections';
 import { SchemaFactory } from '@hmkit/validator/reuse';
 import { StringSchema } from '@hmkit/validator/lite';
 import { createOrderSchema, createOrderPatchSchema, OrderInput } from './Order.generated';
@@ -24,9 +26,23 @@ export async function runFeatureScenarios(pageToken: ValidationCancellationToken
   const factory = new SchemaFactory<StringSchema>((): StringSchema => liteV.string().required());
   if (factory.derive((s: StringSchema): StringSchema => s.max(2)).create().validate('long').valid) return false;
   if (!factory.derive((s: StringSchema): StringSchema => s.max(20)).create().validate('long').valid) return false;
+  registerStringRule(urlRule);
+  const license = fromJSONSchema(JSON.parse(licenseJSON) as Record<string, Object>, { strict: true });
+  const mit = JSON.parse('{"key":"mit","name":"MIT License","spdx_id":"MIT","url":null,"node_id":"MDc6TGljZW5zZTEz"}') as Record<string, Object>;
+  if (!license.validate(mit).valid) return false;
+  mit['url'] = 'invalid';
+  if ((await license.validateAsync(mit)).errors[0]?.path !== 'url') return false;
+  const common = liteV.string().required().immutable();
+  if (common.max(2).validate('long').valid || !common.min(2).validate('long').valid) return false;
+  const numbers = setOf(liteV.number().required().integer());
+  if (numbers.validate([1]).valid || !(await numbers.parseAsync(new Set<number>([1, 2]))).success) return false;
+  const labels = mapOf(liteV.string().required(), liteV.string().required().transform((s: string): number => s.length));
+  const example = new Map<string, string>();
+  example.set('first', 'abc');
+  if (labels.parse(example).value?.get('first') !== 3) return false;
   const row: Record<string, Object> = { 'sku': 'A', 'price': 1 };
   const order: OrderInput = { customer: ' Alice ', note: null, quantity: 2,
-    referenceLength: 'abc', items: [{ sku: 'A', price: 1 }] };
+    referenceLength: 'abc', aliases: [null, 'A'], items: [{ sku: 'A', price: 1 }] };
   const parsedOrder = createOrderSchema().parse(order);
   if (!parsedOrder.success || parsedOrder.value?.referenceLength !== 3 || parsedOrder.value?.currency !== 'CNY') return false;
   const patch: Record<string, Object> = { 'quantity': 3 };
@@ -44,6 +60,9 @@ export async function runFeatureScenarios(pageToken: ValidationCancellationToken
   if ((await distinct.parseAsync(['A', 'a'])).success || !distinct.validate(['a', 'b']).valid) return false;
   const extended = fromJSONSchema(JSON.parse('{"type":"array","uniqueItems":true,"contains":{"multipleOf":0.01,"exclusiveMinimum":0},"minContains":1,"maxContains":2}') as Record<string, Object>, { strict: true });
   if (!extended.validate([4.02]).valid || extended.validate([4.021]).valid || extended.validate([1, 1]).valid) return false;
+  const pickup = fromJSONSchema(JSON.parse('{"type":["object","null"],"properties":{"mode":{"const":{"kind":"pickup"}},"window":{"enum":[[9,12],[14,18]]}},"required":["mode","window"]}') as Record<string, Object>, { strict: true });
+  if (!pickup.validate(null).valid || !(await pickup.validateAsync(JSON.parse('{"mode":{"kind":"pickup"},"window":[9,12]}'))).valid ||
+    pickup.validate(JSON.parse('{"mode":{"kind":"pickup"},"window":[12,9]}')).errors[0]?.path !== 'window') return false;
   const conditional = fromJSONSchema(JSON.parse('{"if":{"type":"number"},"then":{"multipleOf":2},"else":false}') as Record<string, Object>, { strict: true });
   if (!(await conditional.validateAsync(4)).valid || conditional.validate(3).valid) return false;
   let cancelledField = false;

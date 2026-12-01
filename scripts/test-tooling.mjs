@@ -106,3 +106,47 @@ await Promise.resolve();active.cancel();
 assert.match((await interrupted).issues[0].message,/cancelled/);assert.equal(released,2);checks++;
 assert.equal(toStandardSchema(liteV.object({a:liteV.string().required(),b:liteV.string().required()}),{validationOptions:{maxErrors:1}})['~standard'].validate({}).issues.length,1);checks++;
 console.log(`PASS ${checks} tooling groups. Host Node only; generated ArkTS is also checked by consumer builds.`);
+
+const resolverRequire = createRequire(new URL('../tooling/package.json', import.meta.url));
+const { standardSchemaResolver } = resolverRequire('@hookform/resolvers/standard-schema');
+const resolverSchema = liteV.object({ name: liteV.string().required().transform(s => s.trim()),
+  code: liteV.string().required().customAsync(async s => s !== 'used', 'Already used') });
+const resolveForm = standardSchemaResolver(toStandardSchema(resolverSchema, { async: true }));
+const resolverOptions = { fields: {}, shouldUseNativeValidation: false };
+assert.deepEqual((await resolveForm({ name: ' A ', code: 'ok' }, {}, resolverOptions)).values, { name: 'A', code: 'ok' });
+assert.equal((await resolveForm({ name: 'A', code: 'used' }, {}, resolverOptions)).errors.code.message, 'Already used');
+console.log('PASS React Hook Form standardSchemaResolver transforms and async errors.');
+
+// GitHub REST API openapi 3.1 license-simple (unchanged component, including nullable URI).
+load('validator/Index.ets');
+const { fromJSONSchema } = load('validator/interop.ets');
+const license = fromJSONSchema(JSON.parse(fs.readFileSync(new URL('../example/models/github-license.schema.json', import.meta.url))), { strict: true });
+const publishedLicenses = JSON.parse(fs.readFileSync(new URL('../example/models/github-licenses.response.json', import.meta.url)));
+assert.ok(publishedLicenses.length > 0);
+for (const item of publishedLicenses) assert.equal(license.validate(item).valid, true, item.key);
+const sample = publishedLicenses[0];
+assert.equal(license.validate(sample).valid, true);
+assert.equal(license.validate({ ...sample, url: null, spdx_id: null }).valid, true);
+assert.equal(license.validate({ ...sample, url: 'invalid' }).errors[0].path, 'url');
+assert.equal(license.validate({ ...sample, spdx_id: 1 }).errors[0].path, 'spdx_id');
+const withAliases = createOrderSchema().parse({ ...valid, aliases: [null, 'A'] });
+assert.deepEqual(Array.from(withAliases.value.aliases), [null, 'A']);
+assert.equal(createOrderPatchSchema().parse({ aliases: [false] }).errors[0].path, 'aliases.0');
+console.log('PASS GitHub REST license-simple and nullable generated array elements.');
+
+const { checkModelContract } = await import('./check-model-contract.mjs');
+const workspace = fs.mkdtempSync(path.join(os.tmpdir(), 'hmkit-contract-'));
+try {
+  const file = path.join(workspace, 'Models.ts');
+  const interfaces = source.slice(source.indexOf('export interface '), source.indexOf('export function '));
+  fs.writeFileSync(file, interfaces);
+  checkModelContract(source, 'Order', file);
+  for (const changed of [interfaces.replace('price: number;', 'price: string;'),
+    interfaces.replace('currency?: string;', 'currency: string;'),
+    interfaces.replace('referenceLength: number;', 'referenceLength: string;'),
+    interfaces.replace('interface OrderPatchOutput {', 'interface OrderPatchOutput { obsolete?: boolean;')]) {
+    fs.writeFileSync(file, changed);
+    assert.throws(() => checkModelContract(source, 'Order', file), /checkOrder/);
+  }
+} finally { fs.rmSync(workspace, { recursive: true, force: true }); }
+console.log('PASS model contracts detect nested, optional, transformed and patch drift.');

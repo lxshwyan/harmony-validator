@@ -1,3 +1,5 @@
+import { ImmutableSchema } from '../../reuse';
+import { setOf, mapOf } from '../../collections';
 import { describe, expect, it } from '@ohos/hypium';
 import { liteV } from '../main/ets/lite';
 import { StringSchema } from '../main/ets/schemas/StringSchema';
@@ -11,6 +13,48 @@ interface NullableValue { value: string | null; }
 
 export default function reuseTest(): void {
   describe('Schema factory construction isolation', (): void => {
+    it('derives immutable collection and nullable output branches without repeating transforms', 0, async (): Promise<void> => {
+      const base = new ImmutableSchema<string[]>(() => liteV.array(liteV.string().required()).required());
+      let calls = 0;
+      const length = base.transform((items: string[]): number => { calls++; return items.length; });
+      const nonEmpty = length.refine((n: number): boolean => n > 0, 'empty');
+      expect((await nonEmpty.parseAsync([])).success).assertFalse();
+      expect(calls).assertEqual(1);
+      expect(length.parse([]).value).assertEqual(0);
+      expect(base.parse([]).success).assertTrue();
+      expect(nonEmpty.nullable().validate(null).valid).assertTrue();
+      expect(nonEmpty.default(2).parse(undefined).value).assertEqual(2);
+    });
+    it('isolates immutable string and number chains including custom rules and metadata', 0, async (): Promise<void> => {
+      const original = liteV.string().required();
+      const base = original.immutable();
+      original.max(1);
+      const short = base.max(2).label('short');
+      const long = base.min(3).customAsync(async (value: string): Promise<boolean> => value !== 'taken', 'in use');
+      expect(short.validate('abc').valid).assertFalse();
+      expect((await base.validateAsync('taken')).valid).assertTrue();
+      expect((await long.validateAsync('taken')).valid).assertFalse();
+      expect(base.describeSchema().rules.length).assertEqual(0);
+      const num = liteV.number().immutable();
+      expect(num.integer().validate(1.5).valid).assertFalse();
+      expect(num.positive().validate(1.5).valid).assertTrue();
+    });
+    it('parses map and set values and detects key collisions after transforms', 0, async (): Promise<void> => {
+      const lower = liteV.string().required().transform((s: string): string => s.toLowerCase());
+      const map = mapOf(lower, liteV.number().required().integer());
+      const data = new Map<string, number>();
+      data.set('A', 1);
+      expect((await map.parseAsync(data)).value?.get('a')).assertEqual(1);
+      data.set('a', 2);
+      expect(map.parse(data).success).assertFalse();
+      data.set('a', 1.5);
+      expect(map.parse(data).errors[0].path).assertEqual('1.1');
+      const set = setOf(lower);
+      expect(set.parse(new Set<string>(['A','a'])).success).assertFalse();
+      expect((await set.parseAsync(new Set<string>(['A']))).value?.has('a')).assertTrue();
+      expect(set.validate([]).errors[0].code).assertEqual('type_set');
+      expect(map.validate(null).errors[0].code).assertEqual('type_map');
+    });
     it('accepts nullable schemas inside typed object shapes', 0, async (): Promise<void> => {
       const schema = liteV.object<NullableValue>({ 'value': liteV.string().required().nullable() });
       const input: NullableValue = { value: null };

@@ -39,7 +39,7 @@ export class liteV {
     return new ObjectSchema<T>(shape);
   }
 
-  static array<T extends Object>(element: AnySchema<T>): ArraySchema<T> {
+  static array<T>(element: AnySchema<T>): ArraySchema<T> {
     return new ArraySchema<T>(element);
   }
 

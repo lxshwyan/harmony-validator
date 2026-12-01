@@ -4,6 +4,10 @@
 
 Source: [GitHub](https://github.com/lxshwyan/harmony-validator) · [Gitee](https://gitee.com/lxsh_wyan/harmony-validator)
 
+## 1.5.0-rc.1
+
+This local candidate adds JSON type arrays and structural const/enum. Import `mapOf(key, value)` and `setOf(item)` from `@hmkit/validator/collections` to parse fresh collections and reject post-transform collisions. Use `.immutable()` on strings or numbers. For other graphs, build mutable children inside `new ImmutableSchema<T>(() => schema)` from `@hmkit/validator/reuse`, then chain refine, transform, nullable or default.
+
 ## 1.4.0
 
 Adds `SchemaFactory` through `@hmkit/validator/reuse` and fixes nullable object-shape declarations. Factories rebuild rules before deriving; existing chainable APIs remain mutable. This is not arbitrary cloning. See [behavior notes](https://github.com/lxshwyan/harmony-validator/blob/master/doc/BEHAVIOR-COMPATIBILITY.md). Model generation, the JS/TS standard bridge and RCP examples remain repository tools outside the HAR.
@@ -617,7 +621,7 @@ const results = await validateBatchAsync(liteV.string().required(), ['Alice', ''
 
 `concurrency` defaults to 1 and must be a positive integer. It bounds batch items, not the parallel fields inside one object. Optional `timeoutMs` must be finite and positive and applies per item. A timeout returns code `timeout`; the batch stops scheduling new items and collects started results, so results may be a prefix of the input. It does not abort an underlying network request; cancellation remains the caller's responsibility. Third-party schema exceptions propagate and stop further scheduling. Existing `abortEarly` / `maxErrors` truncate returned errors and do not promise early termination of rule execution.
 
-JSON Schema import remains a practical subset: basic single types, string constraints, numeric minimum/maximum/integer, array items/minItems/maxItems, object properties/required/boolean extra-key policy, composition, and local references. Unknown keywords remain permissive. This is not a full Draft 2020-12 compliance engine; lossless re-export of imported schemas is not guaranteed.
+JSON Schema import remains a practical subset: single types and non-empty arrays of distinct type names, structural const/enum (object key order is ignored and array order is significant), string constraints, numeric minimum/maximum/integer, array items/minItems/maxItems, object properties/required/boolean extra-key policy, composition, and local references. Unknown keywords remain permissive. This is not a full Draft 2020-12 compliance engine; lossless re-export of imported schemas is not guaranteed.
 
 Use `fromJSONSchema(source, { strict: true })` to reject unsupported capabilities, or import `inspectJSONSchema(source)` from `interop` for JSON Pointer diagnostics. Permissive imports can report through `onDiagnostic`. Boolean schemas are supported. Strict preflight is not complete meta-schema validation.
 

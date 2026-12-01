@@ -22,14 +22,34 @@ export class StringSchema implements ParsableSchema<string> {
   private fieldLabel: string = '';
   private docs: SchemaDocs = new SchemaDocs();
 
+  private persistent: boolean = false;
+
+  /** Take a snapshot. Each subsequent rule on the snapshot returns an independent schema. */
+  immutable(): StringSchema {
+    const result = new StringSchema();
+    result.persistent = true;
+    result.rules = this.rules.slice();
+    result.asyncRules = this.asyncRules.slice();
+    result.req = this.req.copy();
+    result.docs = this.docs.copy();
+    result.fieldLabel = this.fieldLabel;
+    return result;
+  }
+
+  private editable(): StringSchema {
+    return this.persistent ? this.immutable() : this;
+  }
+
   meta(value: SchemaMetadata): StringSchema {
-    this.docs.meta(value);
-    return this;
+    const target = this.editable();
+    target.docs.meta(value);
+    return target;
   }
 
   describe(description: string): StringSchema {
-    this.docs.describe(description);
-    return this;
+    const target = this.editable();
+    target.docs.describe(description);
+    return target;
   }
 
   describeSchema(): SchemaDescriptor {
@@ -39,9 +59,10 @@ export class StringSchema implements ParsableSchema<string> {
 
   /** 设置显示字段名；仅影响默认/自定义错误文案，不改变错误 path。 */
   label(name: string): StringSchema {
-    this.fieldLabel = name;
-    this.docs.label(name);
-    return this;
+    const target = this.editable();
+    target.fieldLabel = name;
+    target.docs.label(name);
+    return target;
   }
 
   nullable(): NullableSchema<string> {
@@ -58,14 +79,16 @@ export class StringSchema implements ParsableSchema<string> {
 
   /** 标记为必填。空串/未填会报错。 */
   required(message?: string): StringSchema {
-    this.req.markRequired(message);
-    return this;
+    const target = this.editable();
+    target.req.markRequired(message);
+    return target;
   }
 
   /** 显式标记为可选（默认即可选）。空值跳过所有规则、直接通过。 */
   optional(): StringSchema {
-    this.req.markOptional();
-    return this;
+    const target = this.editable();
+    target.req.markOptional();
+    return target;
   }
 
   /**
@@ -75,50 +98,55 @@ export class StringSchema implements ParsableSchema<string> {
    */
   requiredWhen(field: string, predicate: (other: Object | null | undefined) => boolean,
     message?: string): StringSchema {
-    this.req.addWhen(field, predicate, message);
-    return this;
+    const target = this.editable();
+    target.req.addWhen(field, predicate, message);
+    return target;
   }
 
   /** 最小长度。 */
   min(len: number, message?: string): StringSchema {
-    this.docs.rule('minLength', len);
-    this.rules.push((value: string): RuleIssue | null =>
+    const target = this.editable();
+    target.docs.rule('minLength', len);
+    target.rules.push((value: string): RuleIssue | null =>
       value.length >= len ? null : issue(ErrorCode.STRING_MIN, message, { 'min': `${len}` }));
-    return this;
+    return target;
   }
 
   /** 最大长度。 */
   max(len: number, message?: string): StringSchema {
-    this.docs.rule('maxLength', len);
-    this.rules.push((value: string): RuleIssue | null =>
+    const target = this.editable();
+    target.docs.rule('maxLength', len);
+    target.rules.push((value: string): RuleIssue | null =>
       value.length <= len ? null : issue(ErrorCode.STRING_MAX, message, { 'max': `${len}` }));
-    return this;
+    return target;
   }
 
   /** 自定义正则。 */
   pattern(re: RegExp, message?: string): StringSchema {
-    this.docs.rule('pattern', re.source, re.flags);
-    this.rules.push((value: string): RuleIssue | null => {
+    const target = this.editable();
+    target.docs.rule('pattern', re.source, re.flags);
+    target.rules.push((value: string): RuleIssue | null => {
       // 带 g/y 标记的 RegExp.test 会推进 lastIndex；每次校验前后复位，保证结果可重复。
       re.lastIndex = 0;
       const passed = re.test(value);
       re.lastIndex = 0;
       return passed ? null : issue(ErrorCode.PATTERN, message);
     });
-    return this;
+    return target;
   }
 
   /** 自定义规则。返回 true 通过。 */
   custom(fn: (value: string) => boolean, message: string): StringSchema {
-    this.docs.rule('custom', undefined, 'synchronous predicate', false, false);
-    this.rules.push((value: string): RuleIssue | null => {
+    const target = this.editable();
+    target.docs.rule('custom', undefined, 'synchronous predicate', false, false);
+    target.rules.push((value: string): RuleIssue | null => {
       try {
         return fn(value) ? null : issue(ErrorCode.CUSTOM, message);
       } catch (e) {
         return issue(ErrorCode.CUSTOM, message);
       }
     });
-    return this;
+    return target;
   }
 
   /**
@@ -127,46 +155,49 @@ export class StringSchema implements ParsableSchema<string> {
    * 仅在调用 validateAsync 时生效；同步 validate 会忽略异步规则。
    */
   customAsync(fn: (value: string, options?: ValidationOptions) => Promise<boolean>, message: string): StringSchema {
-    this.docs.rule('custom', undefined, 'asynchronous predicate', true, false);
-    this.asyncRules.push(async (value: string, options?: ValidationOptions): Promise<RuleIssue | null> => {
+    const target = this.editable();
+    target.docs.rule('custom', undefined, 'asynchronous predicate', true, false);
+    target.asyncRules.push(async (value: string, options?: ValidationOptions): Promise<RuleIssue | null> => {
       try {
         return (await fn(value, options)) ? null : issue(ErrorCode.CUSTOM, message);
       } catch (e) {
         return issue(ErrorCode.CUSTOM, message);
       }
     });
-    return this;
+    return target;
   }
 
   /** 应用一个可按需导入的字符串规则插件。 */
   use(plugin: StringRulePlugin, message?: string): StringSchema {
+    const target = this.editable();
     prepareStringRule(plugin);
     if (plugin.name === 'email') {
-      this.docs.rule('format', 'email');
+      target.docs.rule('format', 'email');
     } else if (plugin.name === 'url') {
-      this.docs.rule('format', 'uri');
+      target.docs.rule('format', 'uri');
     } else if (plugin.name === 'ipv4' || plugin.name === 'ipv6' || plugin.name === 'uuid' ||
       plugin.name === 'hostname') {
-      this.docs.rule('format', plugin.name);
+      target.docs.rule('format', plugin.name);
     } else {
-      this.docs.rule('plugin', plugin.code, plugin.name, plugin.hasAsync, false);
+      target.docs.rule('plugin', plugin.code, plugin.name, plugin.hasAsync, false);
     }
-    this.rules.push((value: string): RuleIssue | null => applyStringRule(plugin, value, message));
+    target.rules.push((value: string): RuleIssue | null => applyStringRule(plugin, value, message));
     if (plugin.hasAsync === true && plugin.validateAsync !== undefined) {
-      this.asyncRules.push((value: string): Promise<RuleIssue | null> =>
+      target.asyncRules.push((value: string): Promise<RuleIssue | null> =>
         applyStringRuleAsync(plugin, value, message));
     }
-    return this;
+    return target;
   }
 
   /** 应用已通过 registerStringRule 注册的命名插件。 */
   useRegistered(name: string, message?: string): StringSchema {
     const plugin = getStringRule(name);
     if (plugin === undefined) {
-      this.docs.rule('missing-plugin', name, name, false, false);
-      this.rules.push((_value: string): RuleIssue | null =>
+      const target = this.editable();
+      target.docs.rule('missing-plugin', name, name, false, false);
+      target.rules.push((_value: string): RuleIssue | null =>
         issue(ErrorCode.PLUGIN_MISSING, message, { 'name': name }));
-      return this;
+      return target;
     }
     return this.use(plugin, message);
   }

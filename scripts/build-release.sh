@@ -16,6 +16,12 @@ if [[ ! -f "${HAR}" ]]; then
   echo "Release HAR not found: ${HAR}" >&2
   exit 1
 fi
+# Keep the tar payload identical and use maximum gzip compression for the release HAR.
+packed="$(mktemp "${HAR}.XXXXXX")"
+trap 'rm -f "${packed}"' EXIT
+gzip -dc "${HAR}" | gzip -n -9 > "${packed}"
+chmod 644 "${packed}"
+mv "${packed}" "${HAR}"
 # BuildProfile.ets is generated and changes with buildMode; keep it out of source control.
 rm -f validator/BuildProfile.ets
 echo "Release HAR: ${PROJECT_DIR}/${HAR}"

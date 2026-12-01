@@ -64,7 +64,7 @@ for symbol in InputLimits inspectInput guarded; do
     exit 1
   }
 done
-for symbol in UniqueKey UniqueByOptions uniqueBy; do
+for symbol in UniqueKey UniqueByOptions uniqueBy mapOf setOf; do
   tar -xOzf "${HAR}" package/collections.d.ets | rg -q "\\b${symbol}\\b" || {
     echo "Collections entry missing symbol: ${symbol}" >&2
     exit 1

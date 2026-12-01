@@ -17,17 +17,44 @@ export class NumberSchema implements ParsableSchema<number> {
   private fieldLabel: string = '';
   private docs: SchemaDocs = new SchemaDocs();
 
-  meta(value: SchemaMetadata): NumberSchema { this.docs.meta(value); return this; }
-  describe(description: string): NumberSchema { this.docs.describe(description); return this; }
+  private persistent: boolean = false;
+
+  /** Take a snapshot. Each subsequent rule on the snapshot returns an independent schema. */
+  immutable(): NumberSchema {
+    const result = new NumberSchema();
+    result.persistent = true;
+    result.rules = this.rules.slice();
+    result.asyncRules = this.asyncRules.slice();
+    result.req = this.req.copy();
+    result.docs = this.docs.copy();
+    result.fieldLabel = this.fieldLabel;
+    return result;
+  }
+
+  private editable(): NumberSchema {
+    return this.persistent ? this.immutable() : this;
+  }
+
+  meta(value: SchemaMetadata): NumberSchema {
+    const target = this.editable();
+    target.docs.meta(value);
+    return target;
+  }
+  describe(description: string): NumberSchema {
+    const target = this.editable();
+    target.docs.describe(description);
+    return target;
+  }
   describeSchema(): SchemaDescriptor {
     return this.docs.build('number', this.req.requiredForDescription(),
       this.req.conditionallyRequiredForDescription());
   }
 
   label(name: string): NumberSchema {
-    this.fieldLabel = name;
-    this.docs.label(name);
-    return this;
+    const target = this.editable();
+    target.fieldLabel = name;
+    target.docs.label(name);
+    return target;
   }
 
   nullable(): NullableSchema<number> {
@@ -43,78 +70,87 @@ export class NumberSchema implements ParsableSchema<number> {
   }
 
   required(message?: string): NumberSchema {
-    this.req.markRequired(message);
-    return this;
+    const target = this.editable();
+    target.req.markRequired(message);
+    return target;
   }
 
   /** 显式标记为可选（默认即可选）。 */
   optional(): NumberSchema {
-    this.req.markOptional();
-    return this;
+    const target = this.editable();
+    target.req.markOptional();
+    return target;
   }
 
   /** 条件必填：当同级字段 `field` 满足 `predicate` 时本字段必填（仅 v.object 中生效）。 */
   requiredWhen(field: string, predicate: (other: Object | null | undefined) => boolean,
     message?: string): NumberSchema {
-    this.req.addWhen(field, predicate, message);
-    return this;
+    const target = this.editable();
+    target.req.addWhen(field, predicate, message);
+    return target;
   }
 
   /** 最小值（含）。 */
   min(value: number, message?: string): NumberSchema {
-    this.docs.rule('minimum', value);
-    this.rules.push((v: number): RuleIssue | null =>
+    const target = this.editable();
+    target.docs.rule('minimum', value);
+    target.rules.push((v: number): RuleIssue | null =>
       v >= value ? null : issue(ErrorCode.NUMBER_MIN, message, { 'min': `${value}` }));
-    return this;
+    return target;
   }
 
   /** 最大值（含）。 */
   max(value: number, message?: string): NumberSchema {
-    this.docs.rule('maximum', value);
-    this.rules.push((v: number): RuleIssue | null =>
+    const target = this.editable();
+    target.docs.rule('maximum', value);
+    target.rules.push((v: number): RuleIssue | null =>
       v <= value ? null : issue(ErrorCode.NUMBER_MAX, message, { 'max': `${value}` }));
-    return this;
+    return target;
   }
 
   /** 必须为整数。 */
   integer(message?: string): NumberSchema {
-    this.docs.rule('integer');
-    this.rules.push((v: number): RuleIssue | null =>
+    const target = this.editable();
+    target.docs.rule('integer');
+    target.rules.push((v: number): RuleIssue | null =>
       Number.isInteger(v) ? null : issue(ErrorCode.INTEGER, message));
-    return this;
+    return target;
   }
 
   /** 必须为正数。 */
   positive(message?: string): NumberSchema {
-    this.docs.rule('exclusiveMinimum', 0);
-    this.rules.push((v: number): RuleIssue | null =>
+    const target = this.editable();
+    target.docs.rule('exclusiveMinimum', 0);
+    target.rules.push((v: number): RuleIssue | null =>
       v > 0 ? null : issue(ErrorCode.POSITIVE, message));
-    return this;
+    return target;
   }
 
   custom(fn: (value: number) => boolean, message: string): NumberSchema {
-    this.docs.rule('custom', undefined, 'synchronous predicate', false, false);
-    this.rules.push((v: number): RuleIssue | null => {
+    const target = this.editable();
+    target.docs.rule('custom', undefined, 'synchronous predicate', false, false);
+    target.rules.push((v: number): RuleIssue | null => {
       try {
         return fn(v) ? null : issue(ErrorCode.CUSTOM, message);
       } catch (e) {
         return issue(ErrorCode.CUSTOM, message);
       }
     });
-    return this;
+    return target;
   }
 
   /** 自定义异步规则。返回 Promise<true> 通过。仅 validateAsync 时生效。 */
   customAsync(fn: (value: number, options?: ValidationOptions) => Promise<boolean>, message: string): NumberSchema {
-    this.docs.rule('custom', undefined, 'asynchronous predicate', true, false);
-    this.asyncRules.push(async (v: number, options?: ValidationOptions): Promise<RuleIssue | null> => {
+    const target = this.editable();
+    target.docs.rule('custom', undefined, 'asynchronous predicate', true, false);
+    target.asyncRules.push(async (v: number, options?: ValidationOptions): Promise<RuleIssue | null> => {
       try {
         return (await fn(v, options)) ? null : issue(ErrorCode.CUSTOM, message);
       } catch (e) {
         return issue(ErrorCode.CUSTOM, message);
       }
     });
-    return this;
+    return target;
   }
 
   validate(value: Object | null | undefined, siblings?: Record<string, Object>): ValidateResult {

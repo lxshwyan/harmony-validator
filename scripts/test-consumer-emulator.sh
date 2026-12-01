@@ -57,9 +57,15 @@ for mode in main lite; do
   result="$("${HDC}" -t "${TARGET}" install -r "${TASK_ROOT}/external-consumer/build/consumer-current-${mode}.hap")"
   [[ "${result}" == *'install bundle successfully'* ]] || { echo "${result}"; exit 1; }
   for run in 1 2 3; do
-    "${HDC}" -t "${TARGET}" shell aa force-stop -b "${BUNDLE}" >/dev/null
-    result="$("${HDC}" -t "${TARGET}" shell aa start -a EntryAbility -b "${BUNDLE}")"
-    [[ "${result}" == *'start ability successfully'* ]] || { echo "${result}"; exit 1; }
+    previous_pid="$("${HDC}" -t "${TARGET}" shell pidof "${BUNDLE}" | tr -d '\r\n ')"
+    if [[ -n "${previous_pid}" ]]; then
+      stopped="$("${HDC}" -t "${TARGET}" shell aa force-stop "${BUNDLE}")"
+      [[ "${stopped}" == *'force stop process successfully'* ]] || { echo "${stopped}"; exit 1; }
+    fi
+    result="$("${HDC}" -t "${TARGET}" shell aa start -a EntryAbility -b "${BUNDLE}" -W)"
+    [[ "${result}" == *'StartMode: Cold'* && "${result}" == *'start ability successfully'* ]] || { echo "${result}"; exit 1; }
+    current_pid="$("${HDC}" -t "${TARGET}" shell pidof "${BUNDLE}" | tr -d '\r\n ')"
+    [[ -n "${current_pid}" && "${current_pid}" != "${previous_pid}" ]] || { echo 'Expected a fresh consumer process'; exit 1; }
     assert_status 'PASS 1.3 consumer'
     cp "${LAYOUT}" "${OUT}/${mode}-start-${run}.json"
     echo "${mode}: process restart ${run} PASS"

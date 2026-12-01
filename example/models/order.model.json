@@ -9,6 +9,7 @@
       "quantity": {"kind": "number", "required": true, "min": 1, "integer": true},
       "currency": {"kind": "string", "required": true, "default": "CNY"},
       "referenceLength": {"kind": "string", "required": true, "transform": "length"},
+      "aliases": {"kind": "array", "items": {"kind": "string", "required": true, "nullable": true}},
       "items": {
         "kind": "array", "required": true, "min": 1,
         "items": {

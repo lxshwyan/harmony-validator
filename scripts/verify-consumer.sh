@@ -13,6 +13,12 @@ mkdir -p entry/src/main/ets/pages build
 cp "${TASK_ROOT}/example/models/Order.generated.ets" entry/src/main/ets/pages/Order.generated.ets
 cp "${TASK_ROOT}/example/HttpValidation.ets" entry/src/main/ets/pages/HttpValidation.ets
 cp "${TASK_ROOT}/scripts/consumer-network-scenarios.ets" entry/src/main/ets/pages/NetworkScenarios.ets
+# Embed the unchanged public API component in both packaged-HAR acceptance pages.
+"${NODE_HOME}/bin/node" -e '
+  const fs = require("node:fs");
+  const schema = fs.readFileSync(process.argv[1], "utf8");
+  fs.writeFileSync("entry/src/main/ets/pages/LicenseFixture.ets", "export const licenseJSON: string = " + JSON.stringify(schema) + ";\n");
+' "${TASK_ROOT}/example/models/github-license.schema.json"
 cp "${TASK_ROOT}/scripts/consumer-scenarios.ets" entry/src/main/ets/pages/ConsumerScenarios.ets
 for PRODUCT in default current; do
   for MODE in main lite; do

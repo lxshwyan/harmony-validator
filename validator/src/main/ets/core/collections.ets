@@ -1,3 +1,6 @@
+import { PreprocessSchema } from '../schemas/PreprocessSchema';
+import { ArraySchema } from '../schemas/ArraySchema';
+import { TupleSchema } from '../schemas/TupleSchema';
 import { AnySchema, ParsableSchema, ValidateError, ValidateResult } from './types';
 import { CheckedSchema } from './CheckedSchema';
 import { issue, validationError } from './i18n';
@@ -32,4 +35,39 @@ export function uniqueBy<T>(schema: AnySchema<Array<T>>, selector: (value: T) =>
     }
     return { valid: errors.length === 0, errors };
   }, 'uniqueBy', true);
+}
+
+/** Native collections are decoded into fresh collections; input insertion order determines error indexes. */
+export function setOf<T extends Object>(element: AnySchema<T>): PreprocessSchema<Set<T>> {
+  const elements = new ArraySchema<T>(element).required().transform((items: T[]): Set<T> => {
+    const result = new Set<T>(items);
+    if (result.size !== items.length) throw new Error('Duplicate transformed set element');
+    return result;
+  });
+  return new PreprocessSchema<Set<T>>((value: Object | null | undefined): Object => {
+    if (!(value instanceof Set)) throw new Error('Expected Set');
+    return Array.from((value as Set<Object>).values());
+  }, elements, undefined, 'type_set', 'set');
+}
+
+export function mapOf<K extends Object, V extends Object>(key: AnySchema<K>,
+  valueSchema: AnySchema<V>): PreprocessSchema<Map<K, V>> {
+  const entry = new TupleSchema([key, valueSchema]);
+  const entries = new ArraySchema<Object[]>(entry).required().transform((rows: Object[][]): Map<K, V> => {
+    const result = new Map<K, V>();
+    for (const row of rows) {
+      const parsedKey = row[0] as K;
+      if (result.has(parsedKey)) throw new Error('Duplicate transformed map key');
+      result.set(parsedKey, row[1] as V);
+    }
+    return result;
+  });
+  return new PreprocessSchema<Map<K, V>>((value: Object | null | undefined): Object => {
+    if (!(value instanceof Map)) throw new Error('Expected Map');
+    const rows: Object[][] = [];
+    (value as Map<Object, Object>).forEach((entryValue: Object, entryKey: Object): void => {
+      rows.push([entryKey, entryValue]);
+    });
+    return rows;
+  }, entries, undefined, 'type_map', 'map');
 }

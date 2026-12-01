@@ -88,7 +88,7 @@ export class v {
   }
 
   /** 数组校验：逐元素套用 element 校验器。 */
-  static array<T extends Object>(element: AnySchema<T>): ArraySchema<T> {
+  static array<T>(element: AnySchema<T>): ArraySchema<T> {
     return new ArraySchema<T>(element);
   }
 

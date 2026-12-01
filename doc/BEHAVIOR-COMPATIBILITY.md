@@ -71,7 +71,7 @@ node scripts/model-codegen.mjs example/models/order.model.json example/models/Or
 
 `--check` 比较生成文件全文，定义变化但没有重新生成、或者手改生成代码都会失败。日常修改 JSON 定义，不分别维护生成的两套规则。
 
-当前生成子集：string / number / boolean / object / array，字段 required / nullable / scalar default、min / max、integer，以及 trim / lowercase / length 三种字符串转换。nullable 数组元素需手写 Schema，生成器明确拒绝。对象输出采用 strip。Patch 只放宽根对象字段，缺失字段不填默认值；传入的嵌套对象仍需完整，合并后应再校验完整对象。
+1.4.0 生成子集：string / number / boolean / object / array，字段 required / nullable / scalar default、min / max、integer，以及 trim / lowercase / length 三种字符串转换。nullable 数组元素需手写 Schema，生成器明确拒绝。对象输出采用 strip。Patch 只放宽根对象字段，缺失字段不填默认值；传入的嵌套对象仍需完整，合并后应再校验完整对象。
 
 可选但不可空的生成字段由对象级 partial 表达；字段出现时仍使用 required 子规则，避免原生“默认可选”允许 null 导致生成类型失真。未知配置、保留标识符、未支持类型和任意自定义回调明确报错，不默默丢掉约束。
 
@@ -96,3 +96,10 @@ node scripts/model-codegen.mjs example/models/order.model.json example/models/Or
 原生点分路径不能无损表达包含点号的字段名；需要精确路径时传入 mapPath。TS 声明保留显式输出泛型，但不产生 ArkTS 中不存在的类型推导。官方 `@standard-schema/spec` 1.1.0 仅作为开发依赖执行接口类型检查，没有添加到生产库依赖。
 
 运行 `bash scripts/verify-tooling.sh` 检查生成文件、工具层、HTTP 回环及正式标准接口类型。消费构建另外检查生成 ArkTS 与 RCP 参考适配器。
+
+## 1.5.0-rc.1 开发版
+
+- `string().immutable()`、`number().immutable()` 创建快照，后续链式配置分别返回新实例。复杂图可以通过 `new ImmutableSchema<T>(() => buildSchema())` 一次构造，后续 refine、transform、nullable、default 各返回独立分支。回调读取的外部状态、外部持有的可变子规则仍由调用方管理。
+- `mapOf(key, value)` 和 `setOf(item)` 在 collections 子路径。同步或异步 parse 均按插入顺序生成新的原生集合。Map 子错误路径为 `条目序号.0`（键）或 `条目序号.1`（值），Set 为元素序号。转换造成键或元素碰撞时整次解析失败。
+- 模型生成器支持 nullable 数组元素。用 `node scripts/model-codegen.mjs definition.json generated.ets --check --contract models.ts` 在构建前检查生成漂移，并逐一核对手写模块导出的 `<Name>Input`、`<Name>Output`、`<Name>PatchInput`、`<Name>PatchOutput`。契约模块使用 TypeScript 可解析的数据接口，工具复用 DevEco 的 TypeScript 编译器。检查包含额外字段、可选性和嵌套字段类型，运行时自定义回调行为仍需单独测试。
+- 仓库工具通过 React Hook Form 的官方 `standardSchemaResolver` 验证转换输出与异步字段错误。相关 npm 包只用于开发验证。HAR 主入口和按需入口使用 GitHub REST [OpenAPI 3.1 原始定义](https://github.com/github/rest-api-description/blob/66d1db00bc82dd9b5af7f4d8c5fd56f7c3f56913/descriptions-next/api.github.com/api.github.com.json) 的 `license-simple` 组件验证可空 URI、必填字段和错误路径，按需入口显式注册 url 规则。

@@ -97,6 +97,25 @@ function equal(left: Object | null | undefined, right: Object | null | undefined
   return true;
 }
 
+export class JSONValueConstraint implements AnySchema<Object> {
+  readonly __schemaType: Object | null = null;
+  private values: Object[];
+  private code: string;
+  constructor(values: Object[], code: string) {
+    this.values = values;
+    this.code = code;
+  }
+  validate(value: Object | null | undefined): ValidateResult {
+    if (this.values.some((candidate: Object): boolean => equal(candidate, value))) return { valid: true, errors: [] };
+    const display = this.values.map((candidate: Object): string =>
+      candidate !== null && typeof candidate === 'object' ? JSON.stringify(candidate) : String(candidate));
+    const params: Record<string, string> = this.code === 'literal'
+      ? { 'expected': display[0] } : { 'values': display.join(' / ') };
+    return { valid: false, errors: [validationError(issue(this.code, undefined, params))] };
+  }
+  validateAsync(value: Object | null | undefined): Promise<ValidateResult> { return Promise.resolve(this.validate(value)); }
+}
+
 export class JSONArrayKeywords implements AnySchema<Object> {
   readonly __schemaType: Object | null = null;
   private unique: boolean;

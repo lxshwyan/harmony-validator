@@ -50,7 +50,7 @@ schema.validate({ 'name': '张', 'phone': '123', 'age': 16 });
 
 验证包含工具层的锁定开发依赖安装、生成文件一致性检查、真实回环 HTTP、Hypium、HAR 门槛以及 API12/API23 消费编译。模拟器网络验收另见 [开发验证记录](doc/VALIDATION-STABILITY.md)，真机未验收。
 
-当前源码版本为 `1.4.0`，见 [1.4.0 发布说明](doc/RELEASE-1.4.0.md)。OHPM 可用性以平台审核与公开注册表结果为准；已有 1.3 系列 API 保持兼容。
+当前开发版本为 `1.5.0-rc.1`。集合校验、不可变派生、模型契约检查与同环境基准见[开发验收记录](doc/COMPARISON-ROADMAP.md)。OHPM 公开版本的功能见 [1.4.0 发布说明](doc/RELEASE-1.4.0.md)。
 
 ## 链接
 

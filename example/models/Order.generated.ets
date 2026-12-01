@@ -17,6 +17,7 @@ export interface OrderInput {
   quantity: number;
   currency?: string;
   referenceLength: string;
+  aliases?: Array<string | null>;
   items: Array<OrderItemsItemInput>;
 }
 
@@ -26,6 +27,7 @@ export interface OrderOutput {
   quantity: number;
   currency: string;
   referenceLength: number;
+  aliases?: Array<string | null>;
   items: Array<OrderItemsItemOutput>;
 }
 
@@ -45,6 +47,7 @@ export interface OrderPatchInput {
   quantity?: number;
   currency?: string;
   referenceLength?: string;
+  aliases?: Array<string | null>;
   items?: Array<OrderPatchItemsItemInput>;
 }
 
@@ -54,6 +57,7 @@ export interface OrderPatchOutput {
   quantity?: number;
   currency?: string;
   referenceLength?: number;
+  aliases?: Array<string | null>;
   items?: Array<OrderPatchItemsItemOutput>;
 }
 
@@ -64,11 +68,12 @@ export function createOrderSchema(): ParsableSchema<OrderOutput> {
     'quantity': liteV.number().required().min(1).integer(),
     'currency': liteV.string().required().default("CNY"),
     'referenceLength': liteV.string().required().transform((value: string): number => value.length),
+    'aliases': liteV.array(liteV.string().required().nullable()).required(),
     'items': liteV.array(liteV.object<OrderItemsItemOutput>({
     'sku': liteV.string().required(),
     'price': liteV.number().required().min(0)
   }).strip()).required().min(1)
-  }).strip();
+  }).strip().partial(["aliases"]);
 }
 
 export function createOrderPatchSchema(): ParsableSchema<OrderPatchOutput> {
@@ -78,6 +83,7 @@ export function createOrderPatchSchema(): ParsableSchema<OrderPatchOutput> {
     'quantity': liteV.number().required().min(1).integer(),
     'currency': liteV.string().required().default("CNY"),
     'referenceLength': liteV.string().required().transform((value: string): number => value.length),
+    'aliases': liteV.array(liteV.string().required().nullable()).required(),
     'items': liteV.array(liteV.object<OrderPatchItemsItemOutput>({
     'sku': liteV.string().required(),
     'price': liteV.number().required().min(0)

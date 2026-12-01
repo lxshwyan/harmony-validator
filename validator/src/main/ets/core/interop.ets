@@ -1,5 +1,5 @@
 import { ValidationOptions } from './errors';
-import { JSONNumberKeywords, JSONArrayKeywords, JSONConditional } from './JSONExtended';
+import { JSONNumberKeywords, JSONArrayKeywords, JSONConditional, JSONValueConstraint } from './JSONExtended';
 import { inspectJSONSchema, JSONSchemaImportOptions, JSONSchemaImportError } from './JSONImportDiagnostics';
 import { AnySchema, ParseResult, SchemaDescriptor, SchemaRuleDescriptor, ValidateResult } from './types';
 import { JSONApplicator, JSONTypeGuard, JSONStringKeywords } from './JSONApplicator';
@@ -413,13 +413,18 @@ class JSONSchemaImportContext {
       } else if (key === '$ref') {
         schemas.push(this.reference(node[key] as string));
       } else if (key === 'const' || key === 'enum') {
-        const constraint: Record<string, Object> = {};
-        constraint[key] = node[key];
-        schemas.push(this.atomic(constraint));
+        if (key === 'const' && node[key] === null) schemas.push(erase<null>(new NullSchema()));
+        else schemas.push(new JSONValueConstraint(key === 'const' ? [node[key]] : node[key] as Object[],
+          key === 'const' ? ErrorCode.LITERAL : ErrorCode.ENUM));
       } else base[key] = node[key];
     }
-    if (base['type'] !== undefined) schemas.push(this.atomic(base));
+    if (base['type'] !== undefined && !Array.isArray(base['type'])) schemas.push(this.atomic(base));
     else {
+      if (Array.isArray(base['type'])) {
+        const alternatives = (base['type'] as string[]).map((type: string): AnySchema<Object> =>
+          this.atomic({ 'type': type }));
+        schemas.push(new JSONApplicator(alternatives, 'anyOf'));
+      }
       const types = ['string', 'number', 'array', 'object'];
       const keywords: Array<Array<string>> = [
         ['minLength', 'maxLength', 'pattern', 'format'], ['minimum', 'maximum'],
@@ -440,18 +445,6 @@ class JSONSchemaImportContext {
   }
 
   private atomic(node: Record<string, Object>): AnySchema<Object> {
-    if (node['const'] !== undefined) {
-      if (node['const'] === null) return erase<null>(new NullSchema());
-      return new JSONNonNullSchema(new LiteralSchema<Object>(node['const']), ErrorCode.LITERAL);
-    }
-    if (node['enum'] !== undefined) {
-      const values = node['enum'] as Array<Object>;
-      let acceptsNull = false;
-      for (const value of values) if (value === null) acceptsNull = true;
-      return !acceptsNull
-        ? new JSONNonNullSchema(new EnumSchema<Object>(values), ErrorCode.ENUM)
-        : new EnumSchema<Object>(values);
-    }
     const type = node['type'];
     if (type === 'string') return new JSONNonNullSchema(this.stringSchema(node) as AnySchema<Object>,
       ErrorCode.TYPE_STRING);

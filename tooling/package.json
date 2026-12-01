@@ -2,5 +2,10 @@
   "name": "hmkit-validator-development-tools",
   "private": true,
   "type": "module",
-  "devDependencies": { "@standard-schema/spec": "1.1.0" }
+  "devDependencies": {
+    "@hookform/resolvers": "5.2.2",
+    "@standard-schema/spec": "1.1.0",
+    "react": "19.1.1",
+    "react-hook-form": "7.62.0"
+  }
 }

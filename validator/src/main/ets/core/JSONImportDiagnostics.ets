@@ -28,7 +28,7 @@ function pointer(value: string): string { return value.replace(/~/g, '~0').repla
 function record(value: Object | null | undefined): boolean {
   return value !== null && value !== undefined && typeof value === 'object' && !Array.isArray(value);
 }
-function scalar(value: Object | null): boolean { return value === null || typeof value !== 'object'; }
+const jsonTypes = ['string', 'number', 'integer', 'boolean', 'null', 'array', 'object'];
 
 /** Capability diagnostics, not a complete JSON Schema meta-schema validator. */
 export function inspectJSONSchema(source: Record<string, Object> | boolean): JSONSchemaDiagnostic[] {
@@ -81,16 +81,17 @@ export function inspectJSONSchema(source: Record<string, Object> | boolean): JSO
     for (const key of Object.keys(node)) {
       const item = node[key];
       if (supported.indexOf(key) === -1) { add(path, key, 'Unsupported keyword; permissive import ignores it'); continue; }
-      if (key === 'type' && ['string', 'number', 'integer', 'boolean', 'null', 'array', 'object'].indexOf(item as string) === -1) {
-        add(path, key, 'Only a single supported type is accepted; use anyOf for alternatives');
+      if (key === 'type') {
+        const names = Array.isArray(item) ? item as string[] : [item as string];
+        if (names.length === 0 || names.some((name: string, index: number): boolean =>
+          jsonTypes.indexOf(name) === -1 || names.indexOf(name) !== index)) {
+          add(path, key, 'Expected a JSON type name or a non-empty array of distinct type names');
+        }
       } else if (key === 'format') {
         const name = item === 'uri' ? 'url' : item as string;
         if (typeof item !== 'string' || getStringRule(name) === undefined) add(path, key, 'Format is not registered; import would ignore it');
-      } else if (key === 'const' && !scalar(item)) {
-        add(path, key, 'Structural object/array constants are not supported');
       } else if (key === 'enum') {
-        if (!Array.isArray(item) || (item as Object[]).length === 0 ||
-          (item as Object[]).some((entry: Object): boolean => !scalar(entry))) add(path, key, 'Expected a non-empty array of scalar values');
+        if (!Array.isArray(item) || (item as Object[]).length === 0) add(path, key, 'Expected a non-empty array');
       } else if (['minLength', 'maxLength', 'minItems', 'maxItems', 'minContains', 'maxContains'].indexOf(key) !== -1) {
         if (typeof item !== 'number' || !Number.isInteger(item) || item < 0) add(path, key, 'Expected a non-negative integer');
       } else if (key === 'minimum' || key === 'maximum' || key === 'exclusiveMinimum' || key === 'exclusiveMaximum') {

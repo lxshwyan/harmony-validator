@@ -1,1 +1,1 @@
-export { UniqueKey, UniqueByOptions, uniqueBy } from './src/main/ets/core/collections';
+export { UniqueKey, UniqueByOptions, uniqueBy, setOf, mapOf } from './src/main/ets/core/collections';

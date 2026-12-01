@@ -59,7 +59,6 @@ export function generateModel(definition) {
       if (ownPartial) expression += '.partial()';
       else if(optionalKeys.length) expression += `.partial(${JSON.stringify(optionalKeys)})`;
     } else if (node.kind === 'array') {
-      if (node.items?.nullable) fail(`${at}/items/nullable`, 'nullable array elements require a handwritten schema in this generator');
       const item = define(node.items, `${at}/items`, typeName + 'Item');
       if (!item.required && !item.hasDefault) fail(`${at}/items/required`, 'array elements must be required or have a default');
       input = `Array<${item.input}>`; output = `Array<${item.output}>`;
@@ -99,9 +98,14 @@ export function generateModel(definition) {
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
     const args=process.argv.slice(2);
-    const [input, output, flag] = args;
-    if (!input || !output || args.length>3 || (flag && flag !== '--check')) throw new Error('Usage: node scripts/model-codegen.mjs definition.json output.ets [--check]');
-    const source = generateModel(JSON.parse(fs.readFileSync(input, 'utf8')));
+    const [input, output, flag, contractOption, contractPath] = args;
+    if (!input || !output || (args.length > 3 && (args.length !== 5 || contractOption !== '--contract' || flag !== '--check')) || (flag && flag !== '--check')) throw new Error('Usage: node scripts/model-codegen.mjs definition.json output.ets [--check [--contract models.ts]]');
+    const definition = JSON.parse(fs.readFileSync(input, 'utf8'));
+    const source = generateModel(definition);
+    if (contractPath) {
+      const { checkModelContract } = await import('./check-model-contract.mjs');
+      checkModelContract(source, definition.name, contractPath);
+    }
     if (flag === '--check') {
       if (!fs.existsSync(output) || fs.readFileSync(output, 'utf8') !== source) throw new Error('Generated model is stale; regenerate it');
     } else { fs.mkdirSync(path.dirname(output), {recursive:true}); fs.writeFileSync(output,source); }

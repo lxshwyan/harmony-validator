@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5.0-rc.1 (local release candidate)
+
+- Import JSON type arrays and structural const/enum values in strict mode.
+- Add native Map/Set parsing and opt-in immutable chains. Preserve mutable builder defaults.
+- Generate nullable array elements and check handwritten input/output/patch contracts in the repository tools.
+
 ## 1.4.0 (2026-10-25)
 
 - Add the optional `@hmkit/validator/reuse` entry with lazy `SchemaFactory.create/derive`; builders must allocate fresh mutable children. Existing APIs remain compatible.

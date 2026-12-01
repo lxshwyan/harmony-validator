@@ -4,6 +4,10 @@
 
 开源仓库：[GitHub](https://github.com/lxshwyan/harmony-validator) · [Gitee](https://gitee.com/lxsh_wyan/harmony-validator)
 
+## 1.5.0-rc.1
+
+本地候选版支持 JSON Schema 多类型与结构化枚举。`@hmkit/validator/collections` 导出 `mapOf(key, value)`、`setOf(item)`，解析为新集合，转换后重复会报错。字符串与数字可调用 `.immutable()` 后独立派生。其他规则可用 `@hmkit/validator/reuse` 的 `new ImmutableSchema<T>(() => schema)` 组合 refine、transform、nullable、default；请在工厂内构造可变子规则。
+
 ## 1.4.0
 
 新增 `@hmkit/validator/reuse` 的 `SchemaFactory`，每次重新构造规则再派生；修复对象 shape 的 nullable 输出声明。旧链式 API 保持可变，不提供任意深拷贝。用法与仓库工具见[行为说明](https://gitee.com/lxsh_wyan/harmony-validator/blob/master/doc/BEHAVIOR-COMPATIBILITY.md)。模型生成、JS/TS 标准桥接及 RCP 示例不打入 HAR。
@@ -637,7 +641,7 @@ const results = await validateBatchAsync(schema, ['Alice', '', 'Bob'], {
 
 `concurrency` 默认 1，必须为正整数；它限制批量条目任务数量，不限制单个对象内部字段的并行度。`timeoutMs` 可选，必须为有限正数，是每个条目的等待上限。超时返回 `timeout` 错误，批处理停止派发后续条目并收集已启动条目的结果，因此结果可能是输入的前缀。底层网络请求不会被强制中止，业务层需自行取消；第三方 Schema 抛出的异常继续向调用方传播，且停止派发新条目。原 `abortEarly` / `maxErrors` 仍是结果裁剪，不承诺提前终止内部规则执行。
 
-JSON Schema 导入仍是常用子集：支持基本单一类型、字符串约束、数值 minimum/maximum/integer、数组 items/minItems/maxItems、对象 properties/required/额外字段布尔策略、组合及本地引用。未知关键字仍宽松忽略；不要把它当作完整 Draft 2020-12 合规引擎。当前不保证导入 Schema 再导出后完整保留原文档。
+JSON Schema 导入仍是常用子集：支持单一类型和非空、无重复的类型数组，按 JSON 结构比较 const/enum（忽略对象键顺序，保留数组元素顺序）、字符串约束、数值 minimum/maximum/integer、数组 items/minItems/maxItems、对象 properties/required/额外字段布尔策略、组合及本地引用。未知关键字仍宽松忽略；不要把它当作完整 Draft 2020-12 合规引擎。当前不保证导入 Schema 再导出后完整保留原文档。
 
 可用 `fromJSONSchema(source, { strict: true })` 拒绝未支持能力，或从 `interop` 导入 `inspectJSONSchema(source)` 获取带 JSON Pointer 路径的诊断；宽松模式可用 `onDiagnostic` 收集诊断。支持 true/false 布尔 Schema。严格模式是能力预检，不等于完整标准元 Schema 校验。
 

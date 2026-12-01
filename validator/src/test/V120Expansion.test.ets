@@ -138,6 +138,31 @@ export default function v120ExpansionTest(): void {
         expect((await schema.parseAsync?.(''))?.success).assertFalse();
       }
     });
+    it('applies sibling keywords to the matching JSON types and preserves nested paths', 0, async (): Promise<void> => {
+      const source = JSON.parse('{"type":["null","object"],"properties":{"tags":{"type":["null","array"],"items":{"type":["integer","string"],"minLength":2,"minimum":2}}},"required":["tags"]}') as Record<string, Object>;
+      const schema = fromJSONSchema(source, { strict: true });
+      expect(schema.validate(null).valid).assertTrue();
+      expect(schema.validate(JSON.parse('{"tags":null}')).valid).assertTrue();
+      expect(schema.validate(JSON.parse('{"tags":["ok",2]}')).valid).assertTrue();
+      expect(schema.validate([]).valid).assertFalse();
+      expect(schema.validate(JSON.parse('{}')).valid).assertFalse();
+      expect(schema.validate(JSON.parse('{"tags":[1.5]}')).valid).assertFalse();
+      const bad = JSON.parse('{"tags":["x"]}') as Record<string, Object>;
+      expect((await schema.validateAsync(bad)).errors[0].path).assertEqual('tags.0');
+      expect(schema.parse?.(bad).success).assertFalse();
+    });
+    it('compares JSON constants and enum members structurally', 0, async (): Promise<void> => {
+      const source = JSON.parse('{"const":{"a":[true,1],"b":null},"enum":[null,{"b":null,"a":[true,1]}]}') as Record<string, Object>;
+      const schema = fromJSONSchema(source, { strict: true });
+      expect((await schema.parseAsync?.(JSON.parse('{"b":null,"a":[true,1]}')))?.success).assertTrue();
+      expect(schema.validate(JSON.parse('{"b":null,"a":[1,true]}')).valid).assertFalse();
+      expect(schema.validate(null).valid).assertFalse();
+      const members = fromJSONSchema(JSON.parse('{"enum":[null,{},[1]]}') as Record<string, Object>, { strict: true });
+      expect(members.validate(null).valid).assertTrue();
+      expect(members.validate('').valid).assertFalse();
+      expect(members.validate([1]).valid).assertTrue();
+      expect(members.validate([true]).valid).assertFalse();
+    });
     it('restores lazy descriptor state after a factory failure', 0, (): void => {
       let calls = 0;
       const schema = v.lazy<string>((): AnySchema<string> => {
@@ -161,8 +186,8 @@ export default function v120ExpansionTest(): void {
     });
     it('diagnoses malformed constraints and unsupported semantic combinations before conversion', 0, (): void => {
       const cases = [
-        '{"type":["string","null"]}', '{"format":"not-registered"}', '{"const":{"x":1}}',
-        '{"enum":[]}', '{"enum":[{}]}', '{"minLength":-1}', '{"maximum":"bad"}',
+        '{"type":["string","string"]}', '{"format":"not-registered"}', '{"type":[]}',
+        '{"enum":[]}', '{"type":["null","bogus"]}', '{"minLength":-1}', '{"maximum":"bad"}',
         '{"pattern":"["}', '{"pattern":1}', '{"allOf":[]}', '{"properties":[]}',
         '{"items":5}', '{"required":[1]}', '{"required":["missing"]}',
         '{"properties":{"x":{}},"additionalProperties":{"type":"string"}}',

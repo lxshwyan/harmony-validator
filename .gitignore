@@ -35,3 +35,5 @@ mykey.pub
 .DS_Store
 **/.DS_Store
 tooling/node_modules/
+tooling/benchmark/node_modules/
+/external-consumer/entry/src/main/ets/pages/LicenseFixture.ets
