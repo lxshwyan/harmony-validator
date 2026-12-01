@@ -16,10 +16,16 @@ if [[ ! -f "${HAR}" ]]; then
   echo "Release HAR not found: ${HAR}" >&2
   exit 1
 fi
-# Keep the tar payload identical and use maximum gzip compression for the release HAR.
+# OHPM scores examples in the HAR root. Include the standalone consumer sample.
+stage="$(mktemp -d)"
 packed="$(mktemp "${HAR}.XXXXXX")"
-trap 'rm -f "${packed}"' EXIT
-gzip -dc "${HAR}" | gzip -n -9 > "${packed}"
+trap 'rm -rf "${stage}"; rm -f "${packed}"' EXIT
+# Keep Hvigor's entry order. Drop any previous example on incremental builds.
+COPYFILE_DISABLE=1 tar --format ustar -cf "${stage}/base.tar" --exclude 'package/example' @"${HAR}"
+mkdir -p "${stage}/package/example"
+cp example/quickstart/{README.md,PhoneExample.ets} "${stage}/package/example/"
+COPYFILE_DISABLE=1 tar -rf "${stage}/base.tar" -C "${stage}" package/example
+gzip -nc -9 "${stage}/base.tar" > "${packed}"
 chmod 644 "${packed}"
 mv "${packed}" "${HAR}"
 # BuildProfile.ets is generated and changes with buildMode; keep it out of source control.

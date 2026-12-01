@@ -7,10 +7,10 @@
 
 ## 安装
 
-1.4.0 已在 OHPM 公开上架，安装与下载校验于 2026-10-27 通过。源码与 HAR 下载见 [Releases](https://github.com/lxshwyan/harmony-validator/releases/tag/v1.4.0)，详情见 [发布验证报告](doc/VALIDATION-1.4.0.md)。
+通过 OHPM 安装公开版本，或从 [GitHub Releases](https://github.com/lxshwyan/harmony-validator/releases) 下载指定版本的 HAR。
 
 ```bash
-ohpm i @hmkit/validator@1.4.0
+ohpm i @hmkit/validator
 ```
 
 ## 快速上手
@@ -31,7 +31,7 @@ schema.validate({ 'name': '张', 'phone': '123', 'age': 16 });
 // valid=false，errors 带字段路径
 ```
 
-更多用法见 [`example/Example.ets`](./example/Example.ets)。示例保留在仓库中，不进入发布 HAR。
+更多用法见 [`example/Example.ets`](./example/Example.ets)。从 1.5.1 起，发布包根目录的 `example/PhoneExample.ets` 提供可复制运行的手机号校验示例。
 
 ## 工程结构
 
@@ -50,7 +50,7 @@ schema.validate({ 'name': '张', 'phone': '123', 'age': 16 });
 
 验证包含工具层的锁定开发依赖安装、生成文件一致性检查、真实回环 HTTP、Hypium、HAR 门槛以及 API12/API23 消费编译。模拟器网络验收另见 [开发验证记录](doc/VALIDATION-STABILITY.md)，真机未验收。
 
-当前源码版本为 `1.5.0`。集合校验、不可变派生、模型契约检查与同环境基准见[开发验收记录](doc/COMPARISON-ROADMAP.md)。OHPM 公开版本的功能见 [1.4.0 发布说明](doc/RELEASE-1.4.0.md)。
+当前源码版本为 `1.5.1`。集合校验、不可变派生、模型契约检查与同环境基准见[开发验收记录](doc/COMPARISON-ROADMAP.md)。发布记录见[更新日志](validator/CHANGELOG.md)。
 
 ## 链接
 

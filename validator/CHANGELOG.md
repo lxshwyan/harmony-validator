@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.1 (2026-12-01)
+
+- Ship a phone validation example and usage instructions in the HAR root `example/` directory. Verify the packaged source in the independent consumer.
+
 ## 1.5.0 (2026-12-01)
 
 - Import JSON type arrays and structural const/enum values in strict mode.

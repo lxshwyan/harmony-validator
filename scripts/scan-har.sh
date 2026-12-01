@@ -15,6 +15,10 @@ TEMP_DIR="$(mktemp -d)"
 trap 'rm -rf "${TEMP_DIR}"' EXIT
 tar -xzf "${HAR}" -C "${TEMP_DIR}"
 
+for file in README.md PhoneExample.ets; do
+  cmp "${PROJECT_DIR}/example/quickstart/${file}" "${TEMP_DIR}/package/example/${file}"
+done
+
 if grep -R -n -E 'BEGIN (RSA |OPENSSH )?PRIVATE KEY|ssh-rsa|publish_id|key_path|OHPM_KEY_PASSPHRASE' "${TEMP_DIR}"; then
   echo "Sensitive publishing material found in HAR." >&2
   exit 1

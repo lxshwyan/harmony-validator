@@ -37,3 +37,4 @@ mykey.pub
 tooling/node_modules/
 tooling/benchmark/node_modules/
 /external-consumer/entry/src/main/ets/pages/LicenseFixture.ets
+/external-consumer/entry/src/main/ets/pages/PhoneExample.ets

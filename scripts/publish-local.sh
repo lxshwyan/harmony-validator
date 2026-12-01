@@ -7,5 +7,6 @@ if [[ ! -t 0 ]]; then
   echo 'Run this script in an interactive terminal and enter the OHPM signing-key passphrase there.' >&2
   exit 1
 fi
+bash "${TASK_ROOT}/scripts/scan-har.sh" "${HAR}"
 "${OHPM}" prepublish "${HAR}"
 exec "${OHPM}" publish "${HAR}"

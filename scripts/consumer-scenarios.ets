@@ -1,3 +1,4 @@
+import { validatePhone } from './PhoneExample';
 import { licenseJSON } from './LicenseFixture';
 import { urlRule } from '@hmkit/validator/rules/url';
 import { liteV, AnySchema, registerStringRule } from '@hmkit/validator/lite';
@@ -26,6 +27,7 @@ export async function runFeatureScenarios(pageToken: ValidationCancellationToken
   const factory = new SchemaFactory<StringSchema>((): StringSchema => liteV.string().required());
   if (factory.derive((s: StringSchema): StringSchema => s.max(2)).create().validate('long').valid) return false;
   if (!factory.derive((s: StringSchema): StringSchema => s.max(20)).create().validate('long').valid) return false;
+  if (!validatePhone('13800138000').valid || validatePhone('123').valid) return false;
   registerStringRule(urlRule);
   const license = fromJSONSchema(JSON.parse(licenseJSON) as Record<string, Object>, { strict: true });
   const mit = JSON.parse('{"key":"mit","name":"MIT License","spdx_id":"MIT","url":null,"node_id":"MDc6TGljZW5zZTEz"}') as Record<string, Object>;
